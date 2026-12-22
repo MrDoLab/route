@@ -1,6 +1,7 @@
 # JavaScript dependencies and build/test output
 node_modules/
 .next/
+apps/frontend/.next-agent-*/
 out/
 coverage/
 playwright-report/
@@ -22,7 +23,7 @@ __pycache__/
 /services/agent/.ruff_cache/
 
 # Local Agent runs, evaluations, and SQLite state
-/services/agent/.agent-state/
+**/.agent-state/
 
 # Local deployment and editor state
 .vercel/

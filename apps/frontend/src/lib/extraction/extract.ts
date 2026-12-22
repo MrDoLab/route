@@ -35,6 +35,87 @@ function references(node: Node): string[] {
     return [];
   });
 }
+
+export function publicPostingText(html: Buffer, charset?: string): string | null {
+  const $ = loadBuffer(html, { encoding: { defaultEncoding: "utf-8", ...(charset ? { transportLayerEncodingLabel: charset } : {}) } });
+  const jobs = findJobs($);
+  if (jobs.length > 1) return null;
+  const description = jobs[0]?.description;
+  const clean = (markup: CheerioAPI, selector: string) => {
+    markup("script,style,noscript,template,iframe,nav,footer,aside,header,form,[hidden],[aria-hidden='true']").remove();
+    const root = markup(selector).first();
+    root.find("br").replaceWith("\n");
+    root.find("p,div,li,dt,dd,tr,h1,h2,h3,h4,section,article").prepend("\n").append("\n");
+    return root.text().split("\n").map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  };
+  const text = typeof description === "string" ? clean(load(description), "body")
+    : clean($, "main,article,[role='main']");
+  // An application shell, status page or OCR hint does not constitute a JD.
+  if (text.length < 60 || (!description && !/자격|필수|우대|담당업무|required|qualifications/i.test(text))) return null;
+  const title = plain(jobs[0]?.title);
+  const body = title && !text.split("\n").includes(title) ? `${title}\n${text}` : text;
+  return body.length <= 40_000 ? body : null;
+}
+
+export function publisherIdentity(html: Buffer, sourceUrl: string, charset?: string) {
+  const $ = loadBuffer(html, { encoding: { defaultEncoding: "utf-8", ...(charset ? { transportLayerEncodingLabel: charset } : {}) } });
+  const source = new URL(sourceUrl);
+  const sourceHost = source.hostname.replace(/^www\./i, "").toLowerCase();
+  for (const script of $('script[type="application/ld+json"]').toArray()) {
+    try {
+      const stack: unknown[] = [JSON.parse($(script).text())]; let visited = 0;
+      while (stack.length && visited++ < 10_000) {
+        const next = stack.pop();
+        if (!next || typeof next !== "object") continue;
+        if (Array.isArray(next)) { stack.push(...next); continue; }
+        const node = next as Node;
+        const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
+        const organization = types.some(type => typeof type === "string" && /(?:^|[/#])(?:Organization|Corporation|LocalBusiness)$/.test(type));
+        const name = plain(node.name, 160);
+        if (organization && name) {
+          let identityUrl = source.href;
+          if (typeof node.url === "string") {
+            try {
+              const parsed = new URL(node.url, source);
+              if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || parsed.username || parsed.password
+                || parsed.hostname.replace(/^www\./i, "").toLowerCase() !== sourceHost) continue;
+              identityUrl = parsed.href;
+            } catch { continue; }
+          }
+          return { name, url: identityUrl, source: "json-ld-organization" as const };
+        }
+        stack.push(...Object.entries(node)
+          .filter(([key, value]) => key !== "hiringOrganization" && value && typeof value === "object")
+          .map(([, value]) => value));
+      }
+    } catch { /* Broken structured data is not publisher evidence. */ }
+  }
+  const siteName = plain($('meta[property="og:site_name"],meta[name="application-name"]').first().attr("content"), 160);
+  if (siteName) return { name: siteName, url: source.href, source: "site-metadata" as const };
+  return null;
+}
+
+export function relatedJobLinks(html: Buffer, sourceUrl: string, charset?: string) {
+  const $ = loadBuffer(html, { encoding: { defaultEncoding: "utf-8", ...(charset ? { transportLayerEncodingLabel: charset } : {}) } });
+  const found = new Map<string, { url: string; title: string; snippet: string; linked_from_url: string }>();
+  const current = new URL(sourceUrl);
+  current.hash = "";
+  $("a[href]").each((_, node) => {
+    if (found.size >= 8) return false;
+    const title = $(node).text().replace(/\s+/g, " ").trim().slice(0, 160);
+    const href = $(node).attr("href") ?? "";
+    if (!title || !/채용|직무|공고|상세|지원자격|첨부|position|engineer|job|career|recruit|join|opportunit|opening|vacanc|talent/i.test(`${title} ${href}`)) return;
+    try {
+      const url = new URL(href, current);
+      url.hash = "";
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.href === current.href || url.href.length > 2048) return;
+      const previous = found.get(url.href);
+      const labels = [...new Set([...(previous?.title.split(" | ") ?? []), title])].join(" | ").slice(0, 160);
+      found.set(url.href, { url: url.href, title: labels, snippet: "원문에 연결된 공개 자료 후보", linked_from_url: current.href });
+    } catch { /* Invalid links cannot become candidates. */ }
+  });
+  return [...found.values()];
+}
 export function extractJob(html: string | Buffer, sourceUrl: string, charset?: string): AnalysisResult {
   const $ = typeof html === "string" ? load(html) : loadBuffer(html, { encoding: { defaultEncoding: "utf-8", ...(charset ? { transportLayerEncodingLabel: charset } : {}) } });
   const jobs = findJobs($);

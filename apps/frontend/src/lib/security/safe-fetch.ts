@@ -60,6 +60,7 @@ export function pinnedLookup(selected: ResolvedAddress): LookupFunction {
   }) as LookupFunction;
 }
 type Hop = { status: number; location?: string; body: Buffer; contentType: string };
+export type RedirectHop = { from_url: string; status: 301 | 302 | 303 | 307 | 308; to_url: string };
 function getHop(url: URL, selected: ResolvedAddress, signal: AbortSignal, expectedType: "html" | "json" | "image", profile?: "kia"): Promise<Hop> {
   return new Promise((resolve, reject) => {
     const byteLimit = expectedType === 'image' ? MAX_IMAGE_BYTES : MAX_HTML_BYTES;
@@ -117,9 +118,10 @@ function getHop(url: URL, selected: ResolvedAddress, signal: AbortSignal, expect
     req.end();
   });
 }
-async function fetchResource(value: string, expectedType: "html" | "json" | "image", sharedSignal?: AbortSignal, profile?: "kia"): Promise<{ body: Buffer; url: string; charset?: string }> {
+async function fetchResource(value: string, expectedType: "html" | "json" | "image", sharedSignal?: AbortSignal, profile?: "kia"): Promise<{ body: Buffer; url: string; charset?: string; redirects: RedirectHop[] }> {
   const signal = sharedSignal ?? AbortSignal.timeout(12_000);
   let url = validatePublicUrl(value);
+  const redirects: RedirectHop[] = [];
   try {
     for (let hop = 0; hop <= 3; hop++) {
       const hostname = url.hostname.replace(/^\[|\]$/g, "");
@@ -131,17 +133,27 @@ async function fetchResource(value: string, expectedType: "html" | "json" | "ima
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         if (!response.location) throw new AppError("REDIRECT", "이동할 페이지 주소가 누락되었습니다.");
         if (hop === 3) throw new AppError("REDIRECT_LIMIT", "페이지 이동이 너무 많습니다. 최종 공고 URL을 입력해 주세요.");
-        url = validatePublicUrl(new URL(response.location, url).href);
+        const next = validatePublicUrl(new URL(response.location, url).href);
+        redirects.push({ from_url: url.href, status: response.status as RedirectHop["status"], to_url: next.href });
+        url = next;
         continue;
       }
       return { body: response.body, url: url.href,
-        charset: response.contentType.match(/charset\s*=\s*["']?([^\s;"']+)/i)?.[1] };
+        charset: response.contentType.match(/charset\s*=\s*["']?([^\s;"']+)/i)?.[1], redirects };
     }
   } catch (error) {
     if (error instanceof AppError) throw error;
     if (signal.aborted) throw new AppError("TIMEOUT", "페이지 수집 시간이 초과되었습니다. 다시 시도하거나 직접 입력해 주세요.", 504);
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOTFOUND" || code === "EAI_AGAIN") throw new AppError("DNS_ERROR", "웹사이트 주소를 찾을 수 없습니다. URL을 확인해 주세요.");
+    if (code === "EACCES" || code === "EPERM") throw new AppError("NETWORK_PERMISSION_DENIED", "실행 환경에서 외부 연결 권한이 거부되었습니다.", 502);
+    if (code === "ETIMEDOUT") throw new AppError("TIMEOUT", "외부 페이지 연결 시간이 초과되었습니다.", 504);
+    if (code?.startsWith("ERR_TLS") || code?.startsWith("ERR_SSL") || /CERT|SSL|TLS/i.test(code ?? "")) {
+      throw new AppError("TLS_ERROR", "외부 페이지의 TLS 인증을 확인하지 못했습니다.", 502);
+    }
+    if (["ECONNREFUSED", "ECONNRESET", "EHOSTUNREACH", "ENETUNREACH", "ENETDOWN"].includes(code ?? "")) {
+      throw new AppError("NETWORK_ERROR", "외부 페이지에 네트워크 연결을 설정하지 못했습니다.", 502);
+    }
     throw new AppError("FETCH_FAILED", "사이트 연결 또는 보안 인증서 확인에 실패했습니다. 원본 링크를 확인하거나 직접 입력해 주세요.");
   }
   throw new AppError("FETCH_FAILED", "페이지를 가져오지 못했습니다.");

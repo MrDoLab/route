@@ -1,0 +1,221 @@
+# Session I final include/exclude manifest (not staged)
+Generated 2026-12-22 after final test runs. Paths only; no environment values, profiles, DB contents, or provider request IDs.
+Include candidates are subject to repository review; excluded files remain untouched in the workspace.
+
+## Include candidates — PRODUCT SOURCE AND CONFIG (62)
+- .gitignore
+- apps/frontend/next.config.ts
+- apps/frontend/src/app/agent-demo/agent-demo.css
+- apps/frontend/src/app/agent-demo/page.tsx
+- apps/frontend/src/app/api/agent-demo/route.ts
+- apps/frontend/src/app/api/agent-demo/search-source/route.ts
+- apps/frontend/src/app/page.tsx
+- apps/frontend/src/components/agent-demo.tsx
+- apps/frontend/src/components/agent-search.tsx
+- apps/frontend/src/components/agent-workspace.tsx
+- apps/frontend/src/components/calendar.tsx
+- apps/frontend/src/components/dashboard.tsx
+- apps/frontend/src/lib/agent-import.ts
+- apps/frontend/src/lib/extraction/analyze.ts
+- apps/frontend/src/lib/extraction/extract.ts
+- apps/frontend/src/lib/security/safe-fetch.ts
+- apps/frontend/tsconfig.json
+- scripts/activate-dev.ps1
+- scripts/start-agent-demo.ps1
+- services/agent/.env.example
+- services/agent/app/__init__.py
+- services/agent/app/agents/__init__.py
+- services/agent/app/agents/evaluation.py
+- services/agent/app/agents/manager.py
+- services/agent/app/agents/model.py
+- services/agent/app/agents/policy.py
+- services/agent/app/agents/semantics.py
+- services/agent/app/agents/workflow.py
+- services/agent/app/benchmark.py
+- services/agent/app/broad_search.py
+- services/agent/app/c3_personal_assessment.py
+- services/agent/app/candidate_pool.py
+- services/agent/app/config.py
+- services/agent/app/deadline_evidence.py
+- services/agent/app/demo.py
+- services/agent/app/evaluate.py
+- services/agent/app/main.py
+- services/agent/app/paid_access.py
+- services/agent/app/paid_test.py
+- services/agent/app/pool_verify.py
+- services/agent/app/public_job_evaluation.py
+- services/agent/app/repositories/__init__.py
+- services/agent/app/repositories/approval.py
+- services/agent/app/repositories/fixture.py
+- services/agent/app/repositories/history.py
+- services/agent/app/repositories/workspace.py
+- services/agent/app/schemas/__init__.py
+- services/agent/app/schemas/assessment.py
+- services/agent/app/schemas/calendar.py
+- services/agent/app/schemas/event.py
+- services/agent/app/schemas/job.py
+- services/agent/app/schemas/workspace.py
+- services/agent/app/search.py
+- services/agent/app/search_benchmark.py
+- services/agent/app/search_budget.py
+- services/agent/app/search_offline.py
+- services/agent/app/search_provider.py
+- services/agent/app/tools/__init__.py
+- services/agent/app/tools/posting.py
+- services/agent/app/tools/verification.py
+- services/agent/pyproject.toml
+- services/agent/uv.lock
+
+## Include candidates — TEST CODE (19)
+- apps/frontend/tests/agent-import.test.ts
+- apps/frontend/tests/agent-workspace.test.ts
+- apps/frontend/tests/e2e/agent-demo.spec.ts
+- apps/frontend/tests/security.test.ts
+- services/agent/tests/case_expectations.json
+- services/agent/tests/run_demo.py
+- services/agent/tests/scripted_model.py
+- services/agent/tests/test_agent.py
+- services/agent/tests/test_broad_search.py
+- services/agent/tests/test_demo.py
+- services/agent/tests/test_evaluation.py
+- services/agent/tests/test_health.py
+- services/agent/tests/test_paid_test.py
+- services/agent/tests/test_posting_tools.py
+- services/agent/tests/test_responses.py
+- services/agent/tests/test_review.py
+- services/agent/tests/test_search.py
+- services/agent/tests/test_session_d_lifecycle.py
+- services/agent/tests/test_workspace.py
+
+## Include candidates — SYNTHETIC FIXTURE AND PUBLIC EVALUATION DATA (38)
+- services/agent/evaluation/broad_search_compare.py
+- services/agent/evaluation/c2_verification_only.py
+- services/agent/evaluation/public_expected.json
+- services/agent/evaluation/public_inputs.json
+- services/agent/evaluation/search_corpus.json
+- services/agent/evaluation/search_gold.json
+- services/agent/fixtures/documents/doc_001.md
+- services/agent/fixtures/documents/phase2_01_jd.md
+- services/agent/fixtures/documents/phase2_02_jd.md
+- services/agent/fixtures/documents/phase2_03_jd.md
+- services/agent/fixtures/documents/phase2_04_jd.md
+- services/agent/fixtures/documents/phase2_05_jd.md
+- services/agent/fixtures/documents/phase2_05_role.md
+- services/agent/fixtures/documents/phase2_06_attachment.md
+- services/agent/fixtures/documents/phase2_06_jd.md
+- services/agent/fixtures/documents/phase2_06_role.md
+- services/agent/fixtures/documents/phase2_07_jd.md
+- services/agent/fixtures/documents/phase2_08_amendment.md
+- services/agent/fixtures/documents/phase2_08_jd.md
+- services/agent/fixtures/documents/phase2_08_revised.md
+- services/agent/fixtures/documents/phase2_10_jd.md
+- services/agent/fixtures/job_revisions/phase2_08/revised.json
+- services/agent/fixtures/jobs/job_001.json
+- services/agent/fixtures/jobs/phase2_01.json
+- services/agent/fixtures/jobs/phase2_02.json
+- services/agent/fixtures/jobs/phase2_03.json
+- services/agent/fixtures/jobs/phase2_04.json
+- services/agent/fixtures/jobs/phase2_05.json
+- services/agent/fixtures/jobs/phase2_06.json
+- services/agent/fixtures/jobs/phase2_07.json
+- services/agent/fixtures/jobs/phase2_08.json
+- services/agent/fixtures/jobs/phase2_09.json
+- services/agent/fixtures/jobs/phase2_10.json
+- services/agent/fixtures/profiles/phase2_bachelor.json
+- services/agent/fixtures/profiles/phase2_graduate.json
+- services/agent/fixtures/profiles/phase2_master.json
+- services/agent/fixtures/profiles/user_001.json
+- services/agent/fixtures/scenarios.json
+
+## Include candidates — DOCUMENTATION AND SUBMISSION EVIDENCE (35)
+- docs/architecture/adaptive-opportunity-search.md
+- docs/architecture/adaptive-search-review.md
+- docs/architecture/agent-implementation.md
+- docs/architecture/agent-mvp.md
+- docs/architecture/agent-public-corpus.md
+- docs/architecture/agent-review.md
+- docs/architecture/agent-system.md
+- docs/architecture/agent-workspace.md
+- docs/architecture/current-system.md
+- docs/architecture/design-alignment.md
+- docs/architecture/paid-api-test.md
+- docs/architecture/ROUTE-agent-design-contract.md
+- docs/submission/agent-demo-script.md
+- docs/submission/agent-explanation.md
+- docs/submission/session-c2-c3-redacted-evidence-20261222-r01.md
+- docs/submission/session-c4-final-validation-20261222-r01.md
+- docs/submission/session-c4-goodai-local-preparation-20261222-r01.md
+- docs/submission/session-c4-r04-redacted-evidence-20261222.md
+- docs/submission/session-d-followup-lifecycle.md
+- docs/submission/session-d-manager-memory-report.md
+- docs/submission/session-d-material-change-policy-review.md
+- docs/submission/session-f-minimal-ux-followup-20261222-r01.md
+- docs/submission/session-f-real-user-experience-audit.md
+- docs/submission/session-g-product-integration-audit-20261222-r01.md
+- docs/submission/session-g-shared-runtime-product-integration-20261222-r02.md
+- docs/submission/session-h-agent-observability-review.md
+- docs/submission/session-h-minimal-observability-ux.md
+- docs/submission/session-i-checkpoint-manifest-20261222-r01.txt
+- docs/submission/session-i-final-file-manifest-20261222-r02.txt
+- docs/submission/session-i-final-integration-20261222-r03.md
+- docs/submission/session-i-final-integration-regression-20261222-r01.md
+- docs/submission/session-i-integration-readiness-20261222-r02.md
+- docs/submission/verification-readiness-report.md
+- README.md
+- services/agent/README.md
+
+## Include candidates — DEMO EVIDENCE IMAGES (22)
+- docs/submission/session-f-01-first-visit.png
+- docs/submission/session-f-02-demo-empty.png
+- docs/submission/session-f-03-profile-saved.png
+- docs/submission/session-f-04-offline-search.png
+- docs/submission/session-f-05-recommendation.png
+- docs/submission/session-f-06-evidence.png
+- docs/submission/session-f-07-approved-calendar.png
+- docs/submission/session-f-08-return-visit.png
+- docs/submission/session-f-09-dashboard.png
+- docs/submission/session-f-10-profile-revisit.png
+- docs/submission/session-f-11-search-control.png
+- docs/submission/session-f-12-dashboard-manual-job.png
+- docs/submission/session-f-13-dashboard-edit.png
+- docs/submission/session-f-followup-01-dashboard.png
+- docs/submission/session-f-followup-02-agent-entry.png
+- docs/submission/session-f-followup-03-evidence.png
+- docs/submission/session-f-followup-03-profile-search.png
+- docs/submission/session-f-followup-04-evidence.png
+- docs/submission/session-f-followup-04-imported-calendar.png
+- docs/submission/session-f-followup-05-imported-calendar.png
+- docs/submission/session-f-followup-05-optimizer.png
+- docs/submission/session-f-followup-06-optimizer.png
+
+## Include candidates — OTHER REVIEW CANDIDATES (0)
+
+## Exclude from commit/submission; preserve locally
+- apps/frontend/next-env.d.ts (Next generated and currently points to .next-agent-3300; do not commit)
+- services/agent/services/agent/.agent-state/session-g-product-20261222-r01.sqlite3 (local SQLite DB; ignored)
+- services/agent/evaluation/c3-personal-real-model-inputs-20261222-r01.json
+- services/agent/evaluation/c3-personal-real-model-plan-20261222-r01.md
+- services/agent/evaluation/c3-personal-real-model-evaluation-20261222-r01.md
+- services/agent/evaluation/session-c-real-model-plan-20261222-r01.json
+- services/agent/evaluation/session-c-verification-personal-20261222-r01.json
+- services/agent/evaluation/session-c-real-model-evaluation-20261222-r02.md
+- docs/submission/session-c4-api-e2e-20261222-r03.md
+- docs/submission/session-c4-api-e2e-20261222-r04.md
+- docs/submission/session-c4-e2e-20261222-r01.md
+- docs/submission/session-c4-e2e-20261222-r02.md
+- docs/submission/session-c4-http400-analysis-20261222-r01.md
+
+## Ignored local-only patterns
+- .env* except .env.example
+- **/.agent-state/
+- node_modules/
+- .next*/
+- .ocr-data/
+- *.tsbuildinfo
+- coverage/
+- playwright-report/
+- test-results/
+- .venv/
+- __pycache__/
+- .pytest_cache/
+- .ruff_cache/

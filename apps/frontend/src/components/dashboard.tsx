@@ -22,7 +22,7 @@ function DeadlineBadge({ job, today }: { job: Job; today: string }) {
 function JobRow({ job, today, onClick, checked, onToggle }: { job: Job; today: string; onClick: () => void; checked: boolean; onToggle: () => void }) {
   return <div className={`selectable-job-row ${checked ? "is-selected" : ""}`}><input className="job-checkbox" type="checkbox" checked={checked} onChange={onToggle} aria-label={`${job.company} ${job.position} 비교 선택`}/><button className="job-row" onClick={onClick}><span className="company-avatar">{job.company.slice(0, 1)}</span><span className="job-row-text"><strong>{job.company}</strong><span>{job.position}</span></span><DeadlineBadge job={job} today={today}/><ChevronRight size={15}/></button></div>;
 }
-export function Dashboard({ supabaseConfig }: { supabaseConfig: SupabaseConfig | null }) {
+export function Dashboard({ supabaseConfig, agentDemoEnabled = false }: { supabaseConfig: SupabaseConfig | null; agentDemoEnabled?: boolean }) {
   const storage = useJobStorage(supabaseConfig);
   const [callbackError, setCallbackError] = useState("");
   useEffect(() => {
@@ -33,10 +33,11 @@ export function Dashboard({ supabaseConfig }: { supabaseConfig: SupabaseConfig |
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     }
   }, []);
-  return <DashboardWorkspace key={storage.sourceKey} storage={storage} supabaseConfig={supabaseConfig} callbackError={callbackError} clearCallbackError={() => setCallbackError("")}/>;
+  return <DashboardWorkspace key={storage.sourceKey} storage={storage} supabaseConfig={supabaseConfig} callbackError={callbackError} clearCallbackError={() => setCallbackError("")} agentDemoEnabled={agentDemoEnabled}/>;
 }
-function DashboardWorkspace({ storage, supabaseConfig, callbackError, clearCallbackError }: {
+function DashboardWorkspace({ storage, supabaseConfig, callbackError, clearCallbackError, agentDemoEnabled }: {
   storage: JobStorage; supabaseConfig: SupabaseConfig | null; callbackError: string; clearCallbackError: () => void;
+  agentDemoEnabled: boolean;
 }) {
   const { jobs, ready, storageError, reload, user, authReady, accountBusy, configured } = storage;
   const [authOpen, setAuthOpen] = useState(false);
@@ -107,6 +108,10 @@ function DashboardWorkspace({ storage, supabaseConfig, callbackError, clearCallb
       <div className="main-shell">
         <header className="topbar"><div className="topbar-title"><button className="icon-button mobile-menu-toggle" ref={menuTriggerRef} aria-label={mobileMenuOpen ? "메뉴 닫기" : "메뉴 열기"} aria-expanded={mobileMenuOpen} aria-controls="app-navigation" onClick={() => setMobileMenuOpen(old => !old)}><Menu size={20}/></button><span>내 지원 일정</span></div><div className="topbar-meta"><span className="topbar-date">{today.replaceAll("-", ".")}</span>{configured && <div className="account-controls">{user ? <><span className="account-email" title={user.email}>{user.email}</span><button className="text-button" onClick={() => void storage.signOut()} disabled={accountBusy}>로그아웃</button></> : <button className="button secondary account-login" onClick={() => setAuthOpen(true)} disabled={!authReady}>로그인</button>}</div>}</div></header>
         <main>
+          {agentDemoEnabled && !user && <div>
+            <a className="text-button" href="/agent-demo">내 조건에 맞는 공고 찾기</a>
+            <p className="muted">프로필에 맞는 새 채용 기회를 찾고, 지원 조건과 추천 이유를 확인하세요. 필요한 공고는 직접 등록해 지원 일정으로 관리할 수 있습니다.</p>
+          </div>}
           <div className="page-heading"><h1 tabIndex={-1}>{viewTitle}</h1><button className="button primary" onClick={add} disabled={!ready}><Plus size={17}/>공고 등록</button></div>
           {storageError && <div className="alert error" role="alert"><CircleAlert size={18}/><span>{storageError}</span><button className="text-button" onClick={() => void reload()}>다시 읽기</button></div>}
           {(storage.authError || callbackError) && <div className="alert error" role="alert"><CircleAlert size={18}/><span>{storage.authError || callbackError}</span><button className="text-button" onClick={() => { clearCallbackError(); storage.retryAuth(); }}>다시 확인</button></div>}

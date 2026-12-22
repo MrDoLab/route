@@ -74,6 +74,25 @@ describe("safe HTML fetching", () => {
   });
 });
 
+describe("outbound transport error classification", () => {
+  it.each([
+    ["EACCES", "NETWORK_PERMISSION_DENIED"],
+    ["EPERM", "NETWORK_PERMISSION_DENIED"],
+    ["ERR_TLS_CERT_ALTNAME_INVALID", "TLS_ERROR"],
+    ["ETIMEDOUT", "TIMEOUT"],
+    ["ENETUNREACH", "NETWORK_ERROR"],
+  ])("classifies %s", async (code, expected) => {
+    mocks.request.mockImplementation(() => {
+      const request = Object.assign(new EventEmitter(), {
+        destroy: vi.fn(),
+        end: () => queueMicrotask(() => request.emit("error", Object.assign(new Error("transport"), { code }))),
+      });
+      return request;
+    });
+    await expect(fetchJobPage("https://example.com/jobs")).rejects.toMatchObject({ code: expected });
+  });
+});
+
 describe("public JSON uses the same SSRF-safe transport", () => {
   it("reads JSON through a pinned connection", async () => {
     withResponses(response(200, '{"recruitNoticeSn":269180}', { "content-type": "application/json; charset=utf-8" }));

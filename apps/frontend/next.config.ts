@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { resolve } from "node:path";
 const config: NextConfig = {
+  // Separate local demo instances so parallel sessions do not share Next's dev lock/cache.
+  distDir: process.env.ROUTE_NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   outputFileTracingRoot: resolve(import.meta.dirname, "../.."),
   serverExternalPackages: ["cheerio", "sharp", "tesseract.js", "tesseract.js-core"],
