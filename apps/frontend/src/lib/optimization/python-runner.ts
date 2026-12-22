@@ -79,7 +79,7 @@ function invoke(command: Command, serialized: string, input: OptimizationInput, 
     let child: ChildProcessWithoutNullStreams;
     try {
       // Paths/arguments are fixed server configuration; job data is sent only on stdin.
-      child = spawn(command.executable, [...command.prefix, "-I", "-X", "utf8", "-u", join(process.cwd(), "python", "optimizer.py")], {
+      child = spawn(command.executable, [...command.prefix, "-I", "-X", "utf8", "-u", join(process.cwd(), "..", "..", "services", "optimizer", "optimizer.py")], {
         cwd: process.cwd(), shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
       });
     } catch (error) {

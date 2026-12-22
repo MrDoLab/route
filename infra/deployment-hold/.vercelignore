@@ -2,11 +2,13 @@
 **/.env*
 .git/
 .vercel/
+infra/supabase/
 node_modules/
 .next/
 out/
 .ocr-data/
 .venv/
+services/agent/.agent-state/
 **/__pycache__/
 **/*.py[cod]
 *.tsbuildinfo

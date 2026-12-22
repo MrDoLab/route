@@ -1,5 +1,7 @@
 # Vercel 배포
 
+> **임시 보관 중:** 배포 구성 파일은 `infra/deployment-hold/`로 옮겼습니다. 루트의 Docker/Vercel 진입점이 없어 현재 배포는 일시 중단 상태입니다. 재개할 때 `Dockerfile.vercel`, `.dockerignore`, `.vercelignore`를 루트 배치 기준으로 다시 정리해야 합니다.
+
 공개 주소: [ROUTE](https://route-rsj0402-6579.vercel.app). 현재 CLI로 배포하며 Git 자동 배포는 연결하지 않았습니다.
 
 Next.js·Python·OCR을 함께 실행하기 위해 **Container Runtime**을 사용합니다. `Dockerfile.vercel`이 Container 프리셋을 선택하며 별도 Python 서버는 필요하지 않습니다.

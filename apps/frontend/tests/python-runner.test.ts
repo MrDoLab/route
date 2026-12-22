@@ -53,7 +53,7 @@ describe("isolated Python optimizer transport", () => {
     vi.stubEnv("PYTHON_EXECUTABLE", "C:\\Program Files\\Python313\\python.exe");
     expect(await runPythonOptimizer(input)).toEqual(result());
     expect(mocks.spawn).toHaveBeenCalledWith("C:\\Program Files\\Python313\\python.exe",
-      ["-I", "-X", "utf8", "-u", join(process.cwd(), "python", "optimizer.py")],
+      ["-I", "-X", "utf8", "-u", join(process.cwd(), "..", "..", "services", "optimizer", "optimizer.py")],
       expect.objectContaining({ shell: false, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] }));
     expect(children[0].stdin.end).toHaveBeenCalledWith(JSON.stringify(input), "utf8");
     expect(mocks.spawn.mock.calls[0][1]).not.toContain(input.candidates[0].company);

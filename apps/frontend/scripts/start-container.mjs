@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { join } from "node:path";
 
 const rawPort = process.env.PORT ?? "3000";
 const port = Number(rawPort);
@@ -23,7 +24,7 @@ try {
 
 // Use Node directly so production does not need npm, a shell, or local-only flags.
 const server = spawn(process.execPath, [
-  "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", String(port),
+  join(process.cwd(), "..", "..", "node_modules", "next", "dist", "bin", "next"), "start", "--hostname", "0.0.0.0", "--port", String(port),
 ], {
   stdio: "inherit",
   env: { ...process.env, NODE_ENV: "production" },
