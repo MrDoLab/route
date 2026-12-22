@@ -25,6 +25,10 @@ __pycache__/
 # Local Agent runs, evaluations, and SQLite state
 **/.agent-state/
 
+# Local-only submission package and session history
+/docs/submission/
+/docs/history/
+
 # Local deployment and editor state
 .vercel/
 .vscode/
