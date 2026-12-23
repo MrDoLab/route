@@ -5,11 +5,13 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 COPY apps/frontend/package.json ./apps/frontend/package.json
-# npm ci runs the workspace's local OCR preparation hook.
+COPY apps/frontend/scripts/prepare-ocr.mjs ./apps/frontend/scripts/prepare-ocr.mjs
+# The workspace postinstall prepares OCR data using the installed language packages.
 RUN npm ci --include=dev --no-audit --no-fund
 
 FROM dependencies AS build
-COPY . .
+COPY apps/frontend ./apps/frontend
+COPY services/optimizer/optimizer.py ./services/optimizer/optimizer.py
 # Supabase configuration is supplied at runtime, not baked into the browser bundle.
 RUN npm run build --workspace @route/frontend
 # Skip postinstall here: the OCR models are already prepared above.

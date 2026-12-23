@@ -14,7 +14,9 @@
     "test:python": "node scripts/test-python.mjs",
     "test:watch": "npm run test:watch --workspace @route/frontend",
     "test:e2e": "npm run test:e2e --workspace @route/frontend",
-    "prepare:ocr": "npm run prepare:ocr --workspace @route/frontend"
+    "prepare:ocr": "npm run prepare:ocr --workspace @route/frontend",
+    "deploy:preview": "npx vercel deploy",
+    "deploy:production": "npx vercel deploy --prod"
   },
   "engines": {
     "node": ">=22.12.0"

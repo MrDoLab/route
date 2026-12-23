@@ -10,13 +10,17 @@ infra/supabase
 
 # Generate dependencies, build output, and OCR models inside the Linux image.
 node_modules
+**/node_modules
 .next
+**/.next
+**/.next-agent-*
 out
 .ocr-data
+**/.ocr-data
 .venv
 **/__pycache__
 **/*.py[cod]
-services/agent/.agent-state/
+services/agent/
 *.tsbuildinfo
 npm-debug.log*
 
