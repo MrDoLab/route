@@ -64,7 +64,7 @@ Pop-Location
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-agent-demo.ps1
 ```
 
-브라우저에서 `http://127.0.0.1:3000/agent-demo`를 엽니다. 실행 스크립트는 기본적으로 오프라인 시연 Agent를 사용합니다. Agent만 실행하거나 실제 모델 평가 환경을 설정하는 방법은 [Agent 작업공간 안내](docs/architecture/agent-workspace.md)를 참고하세요.
+브라우저에서 `http://127.0.0.1:3000/opportunities`를 엽니다. 실행 스크립트는 기본적으로 오프라인 시연 Agent를 사용합니다. Agent만 실행하거나 실제 모델 평가 환경을 설정하는 방법은 [Agent 작업공간 안내](docs/architecture/agent-workspace.md)를 참고하세요.
 
 기존 웹앱의 Supabase 계정 저장은 선택 설정입니다. [프론트엔드 환경변수 예시](apps/frontend/.env.example)를 `apps/frontend/.env.local`로 복사하고 프로젝트 값을 입력한 뒤, [Supabase 마이그레이션](infra/supabase/migrations/)을 적용합니다. 실제 Agent 모델 호출에는 `services/agent/.env`의 `OPENAI_API_KEY`가 필요하며, 실제 웹 검색에는 `TAVILY_API_KEY`도 필요합니다. 비밀값 파일은 저장소에 올리지 마세요.
 

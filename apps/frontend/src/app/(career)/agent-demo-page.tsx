@@ -1,11 +1,10 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { AgentDemo } from "@/components/agent-demo";
+import { AgentDemo, type AgentPageSection } from "@/components/agent-demo";
 import { getSupabaseConfig } from "@/lib/supabase/config";
-import "./agent-demo.css";
 
-export default async function AgentDemoPage() {
+export async function AgentDemoPage({ section }: { section: AgentPageSection }) {
   await connection();
   if ((process.env.ROUTE_AGENT_DEMO_TOKEN ?? "").length < 32) notFound();
-  return <AgentDemo localImportEnabled={!getSupabaseConfig()}/>;
+  return <AgentDemo section={section} localImportEnabled={!getSupabaseConfig()}/>;
 }

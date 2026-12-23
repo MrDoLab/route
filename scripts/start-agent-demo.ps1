@@ -68,7 +68,7 @@ try {
         Start-Sleep -Milliseconds 300
     }
     if (-not $ready) { throw 'The Agent server did not become ready.' }
-    Write-Host "Open http://127.0.0.1:$FrontendPort/agent-demo"
+    Write-Host "Open http://127.0.0.1:$FrontendPort/opportunities"
     & npm.cmd run dev --workspace @route/frontend -- --port $FrontendPort
     if ($LASTEXITCODE) { throw "Next.js exited with code $LASTEXITCODE." }
 } finally {

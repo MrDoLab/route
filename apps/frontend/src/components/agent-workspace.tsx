@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { ProfileEditor } from "@/components/profile-editor";
 
 export type StoredPosting = {
   job_id: string; revision: string; source_url: string | null; company: string | null; title: string | null;
   roles: string[]; warnings: string[]; captured_at: string; has_official_document: boolean;
 };
-type Profile = Record<string, string | string[] | null>;
 type Snapshot = StoredPosting & {
   platform_summary: string | null; collected_metadata: Record<string, string | null>; versions: string[];
   documents: { document_id: string; title: string | null; origin: string; url: string | null; text: string }[];
@@ -16,13 +16,6 @@ const origins: Record<string, string> = {
   public_page: "공개 URL에서 조회", user_text: "본문 직접 입력", user_official_jd: "사용자 제공 JD",
   json_jd: "JSON에서 가져온 JD", public_excerpt: "공개 공고 발췌",
 };
-const profileFields = [
-  ["education", "최종 학력"], ["major", "전공"], ["skills", "보유 기술"], ["experience", "프로젝트 및 업무 경험"],
-  ["preferred_roles", "희망 직무"], ["preferred_career_levels", "희망 경력 단계"], ["preferred_employment_types", "희망 고용 형태"], ["preferred_regions", "근무 지역 선호"],
-  ["preferred_work_conditions", "기타 근무 조건"], ["career_goals", "커리어 목표"], ["application_constraints", "기타 지원 제한 조건"],
-] as const;
-const singleFields: ReadonlySet<string> = new Set(["education", "major"]);
-
 async function workspaceRequest(action: string, data?: unknown, jobId?: string, autoAssess = false) {
   const response = await fetch("/api/agent-demo", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, data, jobId, autoAssess }),
@@ -32,17 +25,15 @@ async function workspaceRequest(action: string, data?: unknown, jobId?: string, 
   return answer;
 }
 
-export function AgentWorkspace({ postings, reassessing, refresh }: {
-  postings: StoredPosting[]; reassessing: boolean; refresh: () => Promise<void>;
+export function AgentWorkspace({ postings, reassessing, refresh, onProfileChange, profileOnly = false, collectionOnly = false }: {
+  postings: StoredPosting[]; reassessing: boolean; refresh: () => Promise<void>; onProfileChange: (profile: Record<string, string | string[] | null>) => void; profileOnly?: boolean; collectionOnly?: boolean;
 }) {
   const [mode, setMode] = useState("capture");
   const [jsonText, setJson] = useState("");
-  const [profile, setProfile] = useState<Profile>();
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
   async function perform(action: () => Promise<void>) {
     setBusy(true); setError(""); setMessage("");
     try { await action(); }
@@ -78,23 +69,6 @@ export function AgentWorkspace({ postings, reassessing, refresh }: {
       await refresh();
     });
   }
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const updated: Profile = { graduation_status: String(form.get("graduation_status") || "") || null,
-      expected_graduation: String(form.get("expected_graduation") || "") || null,
-      expected_graduation_date: String(form.get("expected_graduation_date") || "") || null };
-    for (const [key] of profileFields) {
-      const value = String(form.get(key) || "").trim();
-      updated[key] = singleFields.has(key) ? value || null : value.split("\n").map(item => item.trim()).filter(Boolean);
-    }
-    void perform(async () => {
-      const result = await workspaceRequest("profile", updated);
-      setProfile(updated);
-      setMessage(result.queued ? `프로필 저장 후 ${result.queued}건을 재평가합니다.` : "프로필을 저장했습니다.");
-      await refresh();
-    });
-  }
   function showSnapshot(jobId: string, revision?: string) {
     void perform(async () => {
       const params = new URLSearchParams({ jobId, ...(revision ? { revision } : {}) });
@@ -104,9 +78,9 @@ export function AgentWorkspace({ postings, reassessing, refresh }: {
     });
   }
 
-  return <div className="agent-workspace" aria-label="공고와 프로필 관리">
-    <details className="agent-card">
-      <summary>실제 공고 입력</summary>
+  return <div className="agent-workspace" aria-label="채용 기회 탐색 자료">
+    {!profileOnly && <details className="agent-card agent-capture-panel">
+      <summary><span>공고 직접 입력</span><small>공개 URL 조회, 본문 입력, 여러 공고 가져오기</small></summary>
       <form className="agent-form" onSubmit={add}>
         <label>입력 방법<select value={mode} onChange={event => setMode(event.target.value)}>
           <option value="capture">공개 채용공고 URL</option><option value="text">공고 본문 직접 입력</option>
@@ -132,38 +106,13 @@ export function AgentWorkspace({ postings, reassessing, refresh }: {
         <label className="agent-checkbox"><input type="checkbox" name="auto_assess"/> 가져온 후 자동 평가</label>
         <button className="button primary" disabled={busy}>{mode === "capture" ? "공개 URL 조회 및 저장" : "공고 저장"}</button>
       </form>
-    </details>
+    </details>}
 
-    <details className="agent-card" onToggle={event => {
-      if (event.currentTarget.open && !profile) void perform(async () => {
-        const response = await fetch("/api/agent-demo?view=profile", { cache: "no-store" });
-        if (!response.ok) throw new Error("프로필을 읽지 못했습니다.");
-        setProfile(await response.json() ?? {});
-      });
-    }}>
-      <summary>내 지원 프로필</summary>
-      {profile && <form className="agent-form" onSubmit={saveProfile}>
-        <p className="muted">이 시연 세션에 저장됩니다. 주민등록번호, 연락처, 이력서 원문을 입력하지 마세요.</p>
-        <div className="agent-form-row">
-          <label>졸업 상태<select name="graduation_status" defaultValue={String(profile.graduation_status ?? "")}>
-            <option value="">미입력</option><option value="graduated">졸업</option><option value="expected">졸업 예정</option>
-            <option value="enrolled">재학</option><option value="other">기타</option>
-          </select></label>
-          <label>졸업 예정 월<input type="month" name="expected_graduation" defaultValue={String(profile.expected_graduation ?? "")}/></label>
-          <label>졸업 예정일<input type="date" name="expected_graduation_date" defaultValue={String(profile.expected_graduation_date ?? "")}/></label>
-        </div>
-        <div className="agent-form-row">{profileFields.map(([key, label]) => {
-          const value = profile[key];
-          return <label key={key}>{label}{singleFields.has(key) ? <input name={key} defaultValue={String(value ?? "")} maxLength={240}/>
-            : <textarea name={key} defaultValue={Array.isArray(value) ? value.join("\n") : ""} rows={2} placeholder="한 줄에 한 항목"/>}</label>;
-        })}</div>
-        <button className="button primary" disabled={busy || reassessing}>프로필 저장</button>
-      </form>}
-    </details>
+    {!collectionOnly && <ProfileEditor reassessing={reassessing} onProfileChange={onProfileChange} refresh={refresh}/>}
 
-    {(message || reassessing) && <p role="status">{message || "프로필을 반영해 공고를 재평가하고 있습니다."}</p>}
+    {message && <p role="status">{message}</p>}
     {error && <p role="alert" className="alert error">{error}</p>}
-    {!!postings.length && <section className="agent-card" aria-label="가져온 공고">
+    {!profileOnly && !!postings.length && <section className="agent-card" aria-label="가져온 공고">
       <h2>가져온 공고</h2>
       {postings.map(p => <div className="agent-upload-row" key={p.job_id}>
         <div><strong>{p.title || p.source_url || "제목 미확인"}</strong>{p.company && <p>{p.company}</p>}
@@ -177,7 +126,7 @@ export function AgentWorkspace({ postings, reassessing, refresh }: {
         </div>
       </div>)}
     </section>}
-    {snapshot && <section className="agent-card" aria-label="공고 자료 상세">
+    {!profileOnly && snapshot && <section className="agent-card" aria-label="공고 자료 상세">
       <div className="agent-card-header"><h2>{snapshot.title || "공고 자료"}</h2><button className="text-button" onClick={() => setSnapshot(undefined)}>자료 닫기</button></div>
       <label>저장 버전 <select value={snapshot.revision} onChange={event => showSnapshot(snapshot.job_id, event.target.value)}>
         {snapshot.versions.map(version => <option key={version}>{version}</option>)}

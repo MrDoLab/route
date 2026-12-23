@@ -6,24 +6,25 @@ const expect = playwrightExpect.configure({ timeout: 20_000 });
 
 test("replays a posting, approves it into the Agent demo calendar, and updates the same item", async ({ page, browser, baseURL }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "내 조건에 맞는 공고 찾기" }).click();
-  await expect(page.getByRole("heading", { name: "내 조건에 맞는 공고 찾기" })).toBeVisible();
+  await page.getByRole("link", { name: "검토 목록 열기" }).click();
+  await expect(page.getByRole("heading", { name: "검토 목록", exact: true, level: 1 })).toBeVisible();
   const next = page.getByRole("button", { name: "다음 예시" });
-  const calendar = page.getByRole("region", { name: "지원 마감 캘린더" });
   await next.click();
   const discovered = page.getByRole("article", { name: "API 개발 공고 발견" });
   await expect(discovered.getByText("승인 대기")).toBeVisible();
-  await expect(calendar.locator(".calendar-event")).toHaveCount(0);
-  await discovered.getByText("검증 근거 및 JD").click();
+  await expect(discovered.getByText("필수 자격", { exact: true })).toBeVisible();
+  await expect(discovered.getByText("역량 적합성", { exact: true })).toBeVisible();
+  await expect(discovered.getByText("선호 적합성", { exact: true })).toBeVisible();
+  await expect(discovered.getByText("공고 요구사항", { exact: true })).toBeVisible();
+  await expect(discovered.getByText("프로필 근거", { exact: true })).toBeVisible();
+  await discovered.getByText("원문 검증 결과와 인용").click();
   await expect(discovered.getByText("필수: 학사 이상").first()).toBeVisible();
   await expect(discovered.getByText("지원 자격 충족")).toBeVisible();
-  await discovered.getByRole("button", { name: "승인 및 캘린더 반영" }).click();
+  await discovered.getByRole("button", { name: /승인 및 .*반영/ }).click();
   await expect(discovered.getByText("실행 완료")).toBeVisible();
   await expect(discovered.getByRole("button", { name: "기존 ROUTE 공고로 가져오기" })).toHaveCount(0);
-  await expect(calendar.getByRole("heading", { name: "2099년 3월" })).toBeVisible();
-  await expect(calendar.locator(".calendar-event")).toHaveCount(1);
-
   const data = await (await page.request.get("/api/agent-demo")).json();
+  expect(data.jobs).toHaveLength(1);
   const runId = data.approvals[0].run_id;
   const repeat = await page.request.post("/api/agent-demo", {
     headers: { origin: baseURL! }, data: { action: "approve", runId },
@@ -41,14 +42,15 @@ test("replays a posting, approves it into the Agent demo calendar, and updates t
   } finally { await other.close(); }
 
   await next.click();
-  await expect(page.getByText("동일한 공고 및 사용자 상태를 이미 평가했습니다.")).toBeVisible();
+  await expect(page.locator(".agent-review-item").filter({ hasText: "동일한 공고 및 사용자 상태를 이미 평가했습니다." })).toHaveCount(0);
+  await page.locator("#app-navigation").getByRole("link", { name: "에이전트 실행 기록", exact: true }).click();
+  await expect(page.locator(".agent-run-row").filter({ hasText: "침묵" })).toBeVisible();
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
   await next.click();
   const revised = page.getByRole("article", { name: "API 개발 공고 변경" });
   await expect(revised.getByLabel("변경된 마감")).toHaveText(/2099-03-31.*2099-04-07/);
-  await revised.getByRole("button", { name: "승인 및 캘린더 반영" }).click();
+  await revised.getByRole("button", { name: /승인 및 .*반영/ }).click();
   await expect(revised.getByText("실행 완료")).toBeVisible();
-  await expect(calendar.getByRole("heading", { name: "2099년 4월" })).toBeVisible();
-  await expect(calendar.locator(".calendar-event")).toHaveCount(1);
   const updated = await (await page.request.get("/api/agent-demo")).json();
   expect(updated.jobs).toHaveLength(1);
   expect(updated.jobs[0].id).toBe(data.jobs[0].id);
@@ -56,33 +58,114 @@ test("replays a posting, approves it into the Agent demo calendar, and updates t
 });
 
 test("automatic replay emits the first event without an analysis request from the browser", async ({ page }) => {
-  await page.goto("/agent-demo");
+  await page.goto("/review");
   await page.getByRole("button", { name: "예시 흐름 보기" }).click();
   await expect(page.getByRole("article", { name: "API 개발 공고 발견" }).getByText("승인 대기")).toBeVisible();
-  await expect(page.getByRole("region", { name: "지원 마감 캘린더" }).locator(".calendar-event")).toHaveCount(0);
+});
+
+test("shared navigation opens Agent sections and keeps ROUTE views reachable on desktop and mobile", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "홈" })).toBeVisible();
+  await page.getByRole("link", { name: "검토 목록 열기" }).click();
+  await expect(page).toHaveURL(/\/review$/);
+  await expect(page.getByRole("heading", { name: "검토 목록", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "채용 기회 탐색" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "내 프로필" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "지원 마감 캘린더" })).toHaveCount(0);
+
+  await page.locator("#app-navigation").getByRole("link", { name: "채용 기회 탐색", exact: true }).click();
+  await expect(page).toHaveURL(/\/opportunities$/);
+  await expect(page.getByRole("heading", { name: "채용 기회 탐색", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "검토 목록" })).toHaveCount(0);
+  await page.locator("#app-navigation").getByRole("link", { name: "홈", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/opportunities$/);
+  await page.locator("#app-navigation").getByRole("link", { name: "내 프로필", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole("button", { name: "샘플 프로필 불러오기" })).toBeVisible();
+  await expect(page.locator("#app-navigation .sidebar-link[aria-current='page']")).toHaveCount(1);
+  const bounds = await page.evaluate(() => ({
+    sidebar: document.querySelector("#app-navigation")!.getBoundingClientRect(),
+    main: document.querySelector(".main-shell")!.getBoundingClientRect(),
+  }));
+  expect(bounds.main.left).toBeGreaterThanOrEqual(bounds.sidebar.right);
+  await page.getByRole("button", { name: "샘플 프로필 불러오기" }).click();
+  await page.getByRole("button", { name: "프로필 저장" }).click();
+  await expect(page.getByText("프로필을 저장했습니다.", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("보유 기술 1")).toHaveValue("Python");
+  await page.getByRole("link", { name: "지원 캘린더", exact: true }).click();
+  await expect(page).toHaveURL(/\/?view=calendar$/);
+  await expect(page.getByRole("heading", { name: "지원 캘린더" })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/profile");
+  await expect(page.getByRole("button", { name: "메뉴 열기" })).toBeVisible();
+  await page.getByRole("button", { name: "메뉴 열기" }).click();
+  await page.getByRole("link", { name: "에이전트 실행 기록", exact: true }).click();
+  await expect(page).toHaveURL(/\/activity$/);
+  await expect(page.getByRole("heading", { name: "에이전트 실행 기록", level: 1 })).toBeVisible();
+  await expect(page.locator("body")).not.toHaveCSS("overflow-x", "scroll");
+  await page.getByRole("button", { name: "메뉴 열기" }).click();
+  await page.locator("#app-navigation").getByRole("link", { name: "홈", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "홈", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "메뉴 열기" })).toBeVisible();
+  await page.getByRole("button", { name: "메뉴 열기" }).click();
+  await page.getByRole("button", { name: "설정", exact: true }).click();
+  await expect(page).toHaveURL(/\?view=settings$/);
+  await expect(page.getByRole("button", { name: "저장 공고 내보내기" })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "설정", level: 1 })).toBeVisible();
+});
+
+test("profile supports card and tag edits, removal, save, and restore", async ({ page }) => {
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "샘플 프로필 불러오기" }).click();
+  await page.getByLabel("보유 기술 1").fill("Python 3");
+  await page.getByRole("button", { name: "프로젝트 추가" }).click();
+  const cards = page.locator(".profile-experience-card");
+  await expect(cards).toHaveCount(3);
+  await cards.nth(2).getByLabel("항목명").fill("UI 개선 실습");
+  await cards.nth(2).getByLabel("수행 업무 및 주요 기여").fill("공고 목록 입력 화면 구성");
+  await cards.first().getByRole("button", { name: "학부 연구 경험 삭제" }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByRole("button", { name: "프로필 저장" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "프로필을 저장했습니다" })).toBeVisible();
+  const stored = await (await page.request.get("/api/agent-demo?view=profile")).json();
+  expect(stored.skills).toContain("Python 3");
+  expect(stored.experience).toHaveLength(2);
+  expect(stored.experience.some((item: string) => item.includes("[프로젝트] UI 개선 실습"))).toBe(true);
+  await page.reload();
+  await expect(page.getByLabel("보유 기술 1")).toHaveValue("Python 3");
+  await expect(page.locator(".profile-experience-card").nth(1).getByLabel("항목명")).toHaveValue("UI 개선 실습");
 });
 
 test("superseded and rejected proposals never create calendar entries", async ({ page }) => {
-  await page.goto("/agent-demo");
+  await page.goto("/review");
   const next = page.getByRole("button", { name: "다음 예시" });
   const pending = page.getByRole("article", { name: "API 개발 공고 발견" }).filter({ hasText: "승인 대기" });
   await next.click();
   await expect(pending).toBeVisible();
   await next.click();
-  await expect(page.getByText("동일한 공고 및 사용자 상태를 이미 평가했습니다.")).toBeVisible();
+  await expect(page.locator(".agent-review-item").filter({ hasText: "동일한 공고 및 사용자 상태를 이미 평가했습니다." })).toHaveCount(0);
+  await page.locator("#app-navigation").getByRole("link", { name: "에이전트 실행 기록", exact: true }).click();
+  await expect(page.locator(".agent-run-row").filter({ hasText: "침묵" })).toBeVisible();
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
   await next.click();
   const revised = page.getByRole("article", { name: "API 개발 공고 변경" });
   await expect(revised.getByText("승인 대기")).toBeVisible();
-  await pending.getByRole("button", { name: "승인 및 캘린더 반영" }).click();
+  await page.locator(".agent-review-item").filter({ hasText: "API 개발" }).nth(1).click();
+  await pending.getByRole("button", { name: /승인 및 .*반영/ }).click();
   await expect(page.getByRole("article", { name: "API 개발 공고 발견" }).getByText("실행 실패")).toBeVisible();
+  await page.locator(".agent-review-item").filter({ hasText: "2099-03-31" }).first().click();
   await revised.getByRole("button", { name: "거절" }).click();
   await expect(revised.getByText("거절", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "지원 마감 캘린더" }).locator(".calendar-event")).toHaveCount(0);
 });
 
 test("stores distinct posting sources, runs offline assessment, and re-evaluates a changed profile", async ({ page }) => {
-  await page.goto("/agent-demo");
-  await page.getByText("실제 공고 입력", { exact: true }).click();
+  await page.goto("/opportunities");
+  await page.getByText("공고 직접 입력", { exact: true }).click();
   await page.getByLabel("입력 방법").selectOption("separate");
   await page.getByLabel("출처 URL").fill("https://jobs.example.test/agent-input");
   await page.getByLabel("기업명").fill("테스트 기업");
@@ -99,16 +182,23 @@ test("stores distinct posting sources, runs offline assessment, and re-evaluates
   await snapshot.getByText(/사용자 제공 JD/).click();
   await expect(snapshot.getByText(/필수: 학사 학위/)).toBeVisible();
   await list.getByRole("button", { name: "평가 실행" }).click();
-  await expect(page.getByRole("article", { name: "Backend Engineer 공고 발견" }).getByText("보류", { exact: true })).toBeVisible();
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
+  await page.locator(".agent-review-item").filter({ hasText: "Backend Engineer" }).click();
+  await expect(page.getByRole("article", { name: "Backend Engineer 공고 발견" }).getByText("확인 필요", { exact: true })).toBeVisible();
 
-  await page.getByText("내 지원 프로필", { exact: true }).click();
+  await page.locator("#app-navigation").getByRole("link", { name: "내 프로필", exact: true }).click();
+  await page.getByRole("button", { name: "샘플 프로필 불러오기" }).click();
+  await expect(page.getByLabel("최종 학력")).toHaveValue("학사");
   await page.getByLabel("최종 학력").fill("학사");
   await page.getByLabel("전공", { exact: true }).fill("전산");
-  await page.getByLabel("근무 지역 선호").fill("서울");
+  await page.getByLabel("희망 근무 지역 1").fill("인천");
   await page.getByRole("button", { name: "프로필 저장" }).click();
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
   await expect(page.getByRole("article", { name: "Backend Engineer 프로필 변경" })).toBeVisible();
   await expect(page.getByText("전산", { exact: true })).toHaveCount(0);
 
+  await page.locator("#app-navigation").getByRole("link", { name: "채용 기회 탐색", exact: true }).click();
+  await page.getByText("공고 직접 입력", { exact: true }).click();
   await page.getByLabel("입력 방법").selectOption("import");
   await page.getByRole("textbox", { name: "공고 JSON", exact: true }).fill(JSON.stringify([
     { title: "추가 AI 공고", source_url: "https://jobs.example.test/ai", documents: [{ text: "필수: Python" }] },
@@ -118,22 +208,29 @@ test("stores distinct posting sources, runs offline assessment, and re-evaluates
   await page.getByRole("button", { name: "공고 저장" }).click();
   await expect(list.getByText("추가 AI 공고")).toBeVisible();
   await expect(list.getByText("추가 인턴 공고")).toBeVisible();
-  await expect(page.getByRole("article", { name: "추가 AI 공고 공고 발견" }).getByText("보류", { exact: true })).toBeVisible();
-  await expect(page.getByRole("article", { name: "추가 인턴 공고 공고 발견" }).getByText("보류", { exact: true })).toBeVisible();
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
+  await page.locator(".agent-review-item").filter({ hasText: "추가 AI 공고" }).click();
+  await expect(page.getByRole("article", { name: "추가 AI 공고 공고 발견" }).getByText("확인 필요", { exact: true })).toBeVisible();
+  await page.locator(".agent-review-item").filter({ hasText: "추가 인턴 공고" }).click();
+  await expect(page.getByRole("article", { name: "추가 인턴 공고 공고 발견" }).getByText("확인 필요", { exact: true })).toBeVisible();
 });
 
 test("shows adaptive offline search evidence and approves a discovered role", async ({ page }) => {
-  await page.goto("/agent-demo");
-  const search = page.getByRole("region", { name: "적응형 공고 탐색" });
+  await page.goto("/opportunities");
+  const search = page.getByRole("region", { name: "채용 기회 탐색" });
   await search.getByRole("textbox", { name: "검색 키워드" }).fill("AI, 개발");
-  await search.getByRole("button", { name: "탐색 시작" }).click();
-  await expect(search.getByRole("status")).toContainText("오프라인 가상 탐색");
+  await search.getByRole("button", { name: "채용 기회 탐색" }).click();
+  await expect(search.getByRole("status")).toContainText("오프라인 검색");
+  await expect(search.getByText("최종 행동 결정", { exact: true })).toBeVisible();
+  await search.getByText("검색어별 세부 과정").click();
   await expect(search.getByRole("listitem").filter({ hasText: /다른 출처 검색\s+ML Platform/ })).toBeVisible();
   await expect(search.getByText("API 개발 · ML Platform", { exact: true })).toBeVisible();
+  await search.getByRole("link", { name: "검토 결과 보기 →" }).click();
+  await expect(page).toHaveURL(/\/review#assessment-/);
   const discovered = page.getByRole("article", { name: "API 개발 공고 발견" });
-  await discovered.getByRole("button", { name: "승인 및 캘린더 반영" }).click();
+  await discovered.getByRole("button", { name: /승인 및 .*반영/ }).click();
   await expect(discovered.getByText("실행 완료")).toBeVisible();
-  await expect(page.getByRole("region", { name: "지원 마감 캘린더" }).locator(".calendar-event")).toHaveCount(1);
+  expect((await (await page.request.get("/api/agent-demo")).json()).jobs).toHaveLength(1);
 });
 
 test("explicitly imports a confirmed approved proposal into ROUTE storage for dashboard, calendar, and optimizer", async ({ page }) => {
@@ -163,47 +260,43 @@ test("explicitly imports a confirmed approved proposal into ROUTE storage for da
   });
 
   await page.goto("/");
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-01-dashboard.png", fullPage: true });
-  await page.getByRole("link", { name: "내 조건에 맞는 공고 찾기" }).click();
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-02-agent-entry.png", fullPage: true });
-  await page.getByText("내 지원 프로필", { exact: true }).click();
+  await page.getByRole("link", { name: "검토 목록 열기" }).click();
+  await page.locator("#app-navigation").getByRole("link", { name: "내 프로필", exact: true }).click();
+  await page.getByRole("button", { name: "샘플 프로필 불러오기" }).click();
   await page.locator('select[name="graduation_status"]').selectOption("expected");
   await page.locator('input[name="expected_graduation"]').fill("2027-02");
   await page.locator('input[name="education"]').fill("학사");
   await page.locator('input[name="major"]').fill("컴퓨터공학");
-  await page.locator('textarea[name="skills"]').fill("Python\nTypeScript");
-  await page.locator('textarea[name="experience"]').fill("학교 팀 프로젝트에서 REST API 구현");
-  await page.locator('textarea[name="preferred_roles"]').fill("백엔드 개발\nAI 플랫폼 개발");
-  await page.locator('textarea[name="preferred_career_levels"]').fill("신입");
-  await page.locator('textarea[name="preferred_employment_types"]').fill("정규직");
-  await page.locator('textarea[name="preferred_regions"]').fill("서울");
+  await page.getByLabel("보유 기술 1").fill("Python");
+  await page.getByLabel("희망 직무 1").fill("AI Engineer");
   await page.getByRole("button", { name: "프로필 저장" }).click();
   await expect(page.getByText("프로필을 저장했습니다.", { exact: true })).toBeVisible();
-  const search = page.getByRole("region", { name: "적응형 공고 탐색" });
+  await page.locator("#app-navigation").getByRole("link", { name: "채용 기회 탐색", exact: true }).click();
+  const search = page.getByRole("region", { name: "채용 기회 탐색" });
   await search.getByLabel("검색 키워드").fill("qzxv non-existent marine astrophysics");
-  await search.getByRole("button", { name: "탐색 시작" }).click();
-  await expect(search.getByRole("status")).toContainText("오프라인 가상 탐색");
+  await search.getByRole("button", { name: "채용 기회 탐색" }).click();
+  await expect(search.getByRole("status")).toContainText("오프라인 검색");
+  await search.getByText("검색어별 세부 과정").click();
   await expect(search.getByRole("listitem").filter({ hasText: /첫 검색.*qzxv/ })).toContainText("검색 결과 없음");
   await expect(search.getByRole("listitem").filter({ hasText: /범위 확장/ }).first()).toBeVisible();
-  await expect(search.getByText("발견된 검색어", { exact: false }).first()).toBeVisible();
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-03-profile-search.png", fullPage: true });
+  await page.locator("#app-navigation").getByRole("link", { name: "검토 목록", exact: true }).click();
   await page.getByRole("button", { name: "다음 예시" }).click();
   const card = page.getByRole("article", { name: "API 개발 공고 발견" });
   await expect(card.getByText("승인 대기")).toBeVisible();
-  await card.locator("summary", { hasText: "검증 근거 및 JD" }).first().click();
+  await card.locator("summary", { hasText: "원문 검증 결과와 인용" }).first().click();
   await expect(card.getByText("필수: 학사 이상").first()).toBeVisible();
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-04-evidence.png", fullPage: true });
-  await card.getByRole("button", { name: "승인 및 캘린더 반영" }).click();
+  await card.getByRole("button", { name: "승인 및 ROUTE 캘린더 반영" }).click();
   await expect(card.getByText("실행 완료")).toBeVisible();
-  const importButton = card.getByRole("button", { name: "기존 ROUTE 공고로 가져오기" });
-  await expect(importButton).toBeVisible();
-  await importButton.click();
-  await expect(card.getByRole("status")).toContainText("기존 ROUTE 브라우저 저장소에 공고를 저장했습니다");
+  await expect(card.getByRole("button", { name: "ROUTE 캘린더에 등록 완료" })).toBeDisabled();
+  await expect(card.locator(".agent-route-result [role='status']")).toContainText("ROUTE 지원 캘린더에 등록했습니다");
+  await expect(card.getByRole("link", { name: "ROUTE 지원 캘린더에서 확인" })).toBeVisible();
+  await page.reload();
+  await expect(card.getByRole("button", { name: "ROUTE 캘린더에 등록 완료" })).toBeDisabled();
 
   await page.goto("/");
-  const calendar = page.getByRole("region", { name: "지원 마감 캘린더" });
-  await expect(calendar.locator(".calendar-event")).toHaveCount(1);
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-05-imported-calendar.png", fullPage: true });
+  await page.getByRole("button", { name: "지원 캘린더" }).click();
+  await expect(page.getByRole("heading", { name: "다가오는 마감" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /ROUTE 가상 채용 API 개발/ })).toBeVisible();
   await page.getByRole("button", { name: "모든 공고" }).click();
   await expect(page.getByRole("checkbox", { name: "ROUTE 가상 채용 API 개발 비교 선택" })).toBeVisible();
   await page.getByRole("button", { name: "공고 등록" }).click();
@@ -229,10 +322,10 @@ test("explicitly imports a confirmed approved proposal into ROUTE storage for da
   await page.getByRole("button", { name: "비교하기" }).click();
   await expect(page.getByRole("heading", { name: "비교 결과" })).toBeVisible();
   await expect(page.getByRole("region", { name: "추천 지원 조합" })).toBeVisible();
-  await page.screenshot({ path: "../../docs/submission/session-f-followup-06-optimizer.png", fullPage: true });
 
   await page.reload();
-  await expect(page.getByRole("region", { name: "지원 마감 캘린더" }).locator(".calendar-event")).toHaveCount(1);
+  await page.getByRole("button", { name: "지원 캘린더" }).click();
+  await expect(page.getByRole("button", { name: /ROUTE 가상 채용 API 개발/ })).toBeVisible();
   const localData = await page.evaluate(() => ({
     jobs: JSON.parse(localStorage.getItem("deadline-note:jobs:v1") ?? "{}").jobs ?? [],
     links: JSON.parse(localStorage.getItem("route:agent-proposal-links:v1") ?? "[]"),

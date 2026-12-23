@@ -59,6 +59,14 @@ function sameDraft(left: JobDraft, right: JobDraft): boolean {
     && normalizeSourceUrl(left.sourceUrl) === normalizeSourceUrl(right.sourceUrl);
 }
 
+export async function readLinkedAgentProposalIds(storage: StorageDriver = window.localStorage): Promise<string[]> {
+  const links = readLinks(storage);
+  if (!links.length) return [];
+  const jobs = await new LocalJobRepository(storage).list();
+  const sourceByJob = new Map(jobs.map(job => [job.id, normalizeSourceUrl(job.sourceUrl)]));
+  return links.filter(link => sourceByJob.get(link.jobId) === link.sourceUrl).map(link => link.proposalId);
+}
+
 function writeLink(storage: StorageDriver, links: ProposalLink[], next: ProposalLink): boolean {
   const updated = [...links.filter(item => item.proposalId !== next.proposalId), next];
   try { storage.setItem(AGENT_LINKS_KEY, JSON.stringify(updated)); return true; }
